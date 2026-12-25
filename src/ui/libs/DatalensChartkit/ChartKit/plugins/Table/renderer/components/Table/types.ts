@@ -1,7 +1,7 @@
 import type React from 'react';
 
 import type {RowData, SortingFnOption} from '@tanstack/react-table';
-import type {TableCellVeticalAlignment} from 'shared/types/chartkit/table';
+import type {TableCellVeticalAlignment, TableCommonCell} from 'shared/types/chartkit/table';
 
 declare module '@tanstack/react-table' {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -15,6 +15,7 @@ declare module '@tanstack/react-table' {
 }
 
 export interface CellData {
+    pivotGroup?: TableCommonCell['pivotGroup'];
     value: unknown;
     formattedValue?: string;
     css?: React.CSSProperties;

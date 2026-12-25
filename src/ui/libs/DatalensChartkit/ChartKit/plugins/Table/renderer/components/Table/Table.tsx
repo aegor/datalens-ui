@@ -30,6 +30,7 @@ import {
     mapTableData,
 } from '../../utils';
 import type {GetCellActionParamsArgs} from '../../utils';
+import {filterPivotRows, getCollapsedPivotGroups} from '../../utils/pivot-groups';
 import {TableTitleView} from '../TableTitleView/TableTitleView';
 
 import {TableBody} from './TableBody';
@@ -76,10 +77,31 @@ export const Table = React.memo<Props>((props: Props) => {
 
     const [cellMinSizes, setCellMinWidth] = React.useState<number[] | null>(null);
 
-    const data = React.useMemo(() => mapTableData(originalData), [originalData]);
+    const mappedData = React.useMemo(() => mapTableData(originalData), [originalData]);
+    const [expandedGroups, setExpandedGroups] = React.useState<Set<string>>(() => new Set());
+    const collapsedGroups = React.useMemo(
+        () => getCollapsedPivotGroups(mappedData.rows, expandedGroups),
+        [mappedData.rows, expandedGroups],
+    );
+    const togglePivotGroup = React.useCallback((id: string) => {
+        setExpandedGroups((previous) => {
+            const expanded = new Set(previous);
+            if (expanded.has(id)) {
+                expanded.delete(id);
+            } else {
+                expanded.add(id);
+            }
+            return expanded;
+        });
+    }, []);
+    const data = React.useMemo(
+        () => ({...mappedData, rows: filterPivotRows(mappedData.rows, collapsedGroups)}),
+        [mappedData, collapsedGroups],
+    );
     const pagination = {
         currentPage: Number(get(currentParams, '_page')) || 0,
-        rowsCount: data.rows.length,
+        // Pagination describes the server page, including locally collapsed rows.
+        rowsCount: mappedData.rows.length,
         pageLimit: config?.paginator?.limit ?? Infinity,
     };
 
@@ -181,6 +203,8 @@ export const Table = React.memo<Props>((props: Props) => {
         backgroundColor,
         preserveWhiteSpace: config?.preserveWhiteSpace,
         disableCellFormatting,
+        collapsedGroups,
+        onTogglePivotGroup: togglePivotGroup,
     });
 
     const noData = !props.widgetData.data?.head?.length;

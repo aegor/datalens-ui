@@ -1,0 +1,1592 @@
+diff --git a/README-PIVOT.md b/README-PIVOT.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..7f3ba5dadf3a82f7609e24f3d42d53d435bb6b91
+--- /dev/null
++++ b/README-PIVOT.md
+@@ -0,0 +1,200 @@
++# Pivot: группировки, раскрытие строк и drilldown
++
++Pivot (сводная таблица) отображает показатели на пересечении группировок строк и
++столбцов. Drilldown добавляет переход к следующему уровню детализации. Раскрытие
++группы стрелкой и drilldown — разные действия.
++
++| Действие | Результат |
++| --- | --- |
++| Нажатие стрелки рядом с группой | Скрывает или показывает строки этой группы внутри pivot |
++| Нажатие ячейки активного уровня иерархии | Переходит к следующему полю иерархии с фильтром по выбранному значению |
++| Нажатие ячейки показателя с доступным drilldown | Выполняет такой же переход по соответствующему значению иерархии |
++| Нажатие стрелки возврата в панели drilldown | Возвращает предыдущий уровень детализации |
++
++При сворачивании остаётся серверный промежуточный итог группы. Клиент не суммирует
++видимые ячейки: такая сумма была бы неверна для средних, количества уникальных
++значений и неполной страницы данных.
++
++## Пример локальной demo-конфигурации
++
++Применение патча добавляет возможности интерфейса, но не создаёт иерархии и
++не меняет сохранённые чарты. Ниже описан пример заранее настроенного demo;
++количество категорий и строк зависит от вашего датасета и настроек.
++
++Для исходной локальной demo-установки на порту `8081`:
++
++- [Дашборд DataLens demo — вкладка с Pivot table](http://localhost:8081/qvnkqzm0wstyf-datalens-demo?tab=LoG).
++- [Редактор demo-pivot](http://localhost:8081/wizard/ch96cpyzl3hm1).
++
++Это ссылки на конкретные объекты локальной установки; в другой базе их может не
++быть. Требуется авторизация в DataLens.
++
++В виджете **Pivot table** стрелки раскрытия находятся слева от названий категорий.
++При открытии видны 17 свёрнутых корневых групп, включая **Electronics**.
++Если после обновления приложения её нет, перезагрузите страницу с очисткой кэша
++(`⌘⇧R` на macOS) и проверьте условия из раздела «Если что-то не работает».
++
++## Настройка demo-pivot
++
++| Секция редактора | Содержимое |
++| --- | --- |
++| Строки | Отдельные поля `Product category 1`, `Product category 2`, затем иерархия `Категория 3 → Товар` |
++| Столбцы | `Delivery service`, `Order year` |
++| Показатели | `Sales` |
++| Фильтры | Не заданы: показаны все 17 категорий верхнего уровня |
++
++В demo настроены два раскрываемых уровня: `Product category 1` и
++`Product category 2`. Внутри видна третья категория (`category_name_level_3`).
++Стрелка у `Electronics` сворачивает всю группу; стрелка у подкатегории — только
++её дочерние строки. Клик по третьей категории открывает товары (`Product name`).
++Обе внешние группировки и столбцы служб доставки/годов сохраняются.
++
++```text
++Electronics                    ← первая стрелка
++  Audio and video equipment    ← вторая стрелка
++    Accessories                ← клик: drilldown к товарам
++```
++
++Не заменяйте все поля строк одной иерархией, если хотите одновременно видеть
++несколько уровней группировки pivot. Оставьте внешние поля отдельными, а иерархию
++разместите на том уровне, который должен меняться при drilldown.
++
++## Где находится редактор иерархии
++
++**«Иерархии» — раздел левой панели со списком полей датасета.** Это не отдельная
++секция рядом со «Строками», «Столбцами», «Показателями» и «Фильтрами».
++
++Каждая запись слева — одна **иерархия**, объединяющая несколько полей.
++Например, «Категория 3 → Товар» отображается одной записью, а в её настройках
++«Выбрано: 2» означает два поля внутри этой записи: `category_name_level_3` и
++`Product name`. Это нормально: два поля дают один переход drilldown, три поля —
++два перехода. Название иерархии задаётся отдельно и не пересчитывается при
++добавлении полей.
++
++Чтобы изменить существующую иерархию:
++
++1. Откройте редактор чарта.
++2. Найдите слева раздел **«Иерархии»**, при необходимости прокрутите список полей.
++3. Найдите `Категория 3 → Товар`.
++4. Нажмите значок рядом с названием либо выберите **«Редактировать»** в меню элемента.
++
++Откроется окно **«Настройка иерархии»**.
++
++Если иерархий ещё нет, этот раздел не отображается. Создайте иерархию через пункт
++**«Иерархия»** в меню добавления элементов панели датасета, затем перетащите её
++в «Строки» или «Столбцы».
++
++## Как добавлять поля и менять порядок переходов
++
++В окне **«Настройка иерархии»**:
++
++1. Слева, в списке **«Доступно»**, найдите поле через поиск и нажмите на него.
++2. Поле появится справа, в списке **«Выбрано»**, в конце иерархии.
++3. Перетащите выбранные поля справа в нужном порядке.
++4. Нажмите **«Сохранить»** в окне настройки.
++5. Сохраните сам чарт, чтобы изменения появились на дашборде.
++
++Порядок сверху вниз задаёт последовательность drilldown: первое поле отображается
++сразу, следующие — после кликов. Для иерархии нужны минимум два поля; при меньшем
++количестве редактор показывает пояснение и отключает кнопку сохранения.
++Кнопка сохранения самого чарта остаётся отключённой, если изменений нет — например,
++если вы очистили и добавили обратно те же поля в том же порядке.
++
++Пример последовательности при наличии соответствующих полей в датасете:
++
++```text
++Подкатегория → Модель → Товар
++```
++
++Иерархия определяет **поля детализации**, секция «Показатели» — **отображаемые
++метрики**, секция «Фильтры» — **исходную выборку данных**. Выбранное при drilldown
++значение добавляет фильтр для перехода.
++
++## Стрелки раскрытия и промежуточные итоги
++
++Стрелки добавлены для групп **строк backend-pivot**. Сворачивание столбцов этой
++доработкой не реализовано.
++
++Стрелка появляется, когда текущие данные содержат серверный промежуточный итог
++соответствующей группы. Настройка промежуточных итогов называется **«Подытоги»**.
++В demo включены подытоги для отдельного поля `Product category 2` и для полей
++внутренней иерархии — `category_name_level_3`, `Product name`. Это даёт серверные
++итоги для двух внешних группировок. При редактировании и перестановке полей
++иерархии настройки подытогов и ширины столбцов сохраняются.
++
++Для разработчиков: настройки хранятся в `subTotalsSettings.enabled` поля;
++для иерархии запрос использует настройки её текущего поля из `hierarchy.fields`.
++Наличие настройки только на контейнере иерархии не гарантирует подытоги.
++
++Стрелка обрабатывается отдельно от клика по ячейке и не запускает drilldown или
++сортировку. Ею можно пользоваться с клавиатуры. Раскрытые пользователем группы
++сохраняют состояние по стабильному ключу при обновлении данных и drilldown.
++Новые группы изначально свёрнуты; сворачивание родителя сохраняет состояние его детей.
++
++## Просмотр без фильтра
++
++Группы изначально **свёрнуты**. Сразу доступен весь список корневых категорий,
++а нажатие стрелки вправо показывает подкатегории только выбранной группы.
++Соседние категории остаются в списке. Стрелка вниз снова сворачивает группу.
++Если высоты виджета не хватает, список прокручивается внутри таблицы.
++
++В текущем demo пагинация отключена: сервер возвращает 497 детальных и итоговых
++строк, а начальное представление содержит 17 строк корневых групп. Поэтому
++`Electronics` доступна в общем списке без перехода на третью страницу.
++
++При включённой пагинации лимит относится к строкам серверного ответа, включая
++детальные строки и подытоги: часть категорий тогда может находиться на следующих
++страницах. Чтобы видеть все корни в одном списке, отключите пагинацию в настройках
++чарта. При больших объёмах это увеличивает размер ответа; ограничения backend
++на объём данных продолжают действовать. Сворачивание не меняет диапазон
++загруженных строк и не отключает переход на следующую страницу.
++
++## Ограничения
++
++- При пагинации промежуточный итог может оказаться на другой странице. Тогда
++  на текущей странице стрелки группы нет. Например, в demo первые 100 товаров
++  большой подкатегории могут не содержать её итог. Настройки пагинации сохранены.
++- Drilldown не выполняется по итоговым ячейкам и ячейкам разметки (`markup`).
++- На последнем уровне иерархии дальнейшего перехода нет.
++- Клик по активной ячейке drilldown имеет приоритет над прежним действием
++  сортировки этой ячейки. Остальные элементы сортировки работают по своим
++  настройкам; стрелка раскрытия сортировку не вызывает.
++- Поддерживается одна активная drilldown-иерархия чарта. Независимые переходы
++  сразу по нескольким иерархиям не реализованы.
++- Поддержка drilldown добавлена также в legacy-pivot. Новые стрелки раскрытия
++  реализованы для backend-pivot и нового рендера таблицы.
++
++## Если что-то не работает
++
++| Симптом | Что проверить |
++| --- | --- |
++| Нет раздела «Иерархии» | Ищите в левой панели полей датасета. Раздел виден только при наличии созданных иерархий |
++| Клик по числу ничего не делает | В «Строках» или «Столбцах» должна стоять иерархия, а не только отдельные поля. У неё должен быть следующий уровень |
++| Не видны обе категории сразу | Внешнюю категорию оставьте отдельным полем строк, иерархию разместите после неё |
++| Нет стрелки у группы | Проверьте подытоги, наличие итога на текущей странице и использование backend-pivot с новым рендером |
++| Настройка есть в редакторе, но отсутствует на дашборде | Сохраните иерархию, затем чарт; обновите дашборд |
++| Ошибка запроса вместо таблицы | Проверьте ответ `/api/run` и доступность backend-сервисов: это отдельная проблема от настройки иерархии |
++
++## Реализация и проверки
++
++Основные места в коде:
++
++- [Допустимые поля pivot](src/ui/constants/visualizations/pivotTable.ts).
++- [Подготовка drilldown backend-pivot](src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/helpers/drill-down.ts).
++- [Определение групп с серверными итогами](src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/helpers/row-groups.ts).
++- [Фильтрация строк при сворачивании](src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/utils/pivot-groups.ts).
++- [Состояние сворачивания и обработка кликов](src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/components/Table/Table.tsx).
++- [Отрисовка стрелок](src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/components/Table/usePreparedTableData.ts).
++- [Редактор иерархии](src/ui/units/wizard/components/HierarchyEditor/HierarchyEditor.tsx).
++
++Автотесты:
++
++- [Drilldown](src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/__tests__/drill-down.test.ts).
++- [Группы backend-pivot](src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/__tests__/row-groups.test.ts).
++- [Сворачивание и вложенные итоги](src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/utils/__tests__/pivot-groups.test.ts).
++
++На локальном demo без фильтра проверено соответствие начального списка всем
++17 корневым категориям из серверного ответа (497 строк), независимое раскрытие
++`Appliances` и её дочерней группы, сохранение всех соседних категорий и состояния
++детей при сворачивании родителя. Ранее проверены два уровня стрелок, drilldown
++к товарам и последовательные переходы по трём полям иерархии.
+diff --git a/src/i18n-keysets/wizard.hierarchy-editor/en.json b/src/i18n-keysets/wizard.hierarchy-editor/en.json
+index 05efb4b04d18af579a660efb7f729ea2f688ce9b..0f9b33b452a9bd976b2999f998719b844020bb7e 100644
+--- a/src/i18n-keysets/wizard.hierarchy-editor/en.json
++++ b/src/i18n-keysets/wizard.hierarchy-editor/en.json
+@@ -6,5 +6,6 @@
+   "help_tooltip": "Editing the hierarchy. The order of the fields determines fields drill down.",
+   "name-placeholder": "Name",
+   "new_hierarchy": "New hierarchy",
+-  "selector_title": "Available"
++  "selector_title": "Available",
++  "hint_min-fields": "Add at least two fields to drill down between levels."
+ }
+diff --git a/src/i18n-keysets/wizard.hierarchy-editor/keyset.json b/src/i18n-keysets/wizard.hierarchy-editor/keyset.json
+index 78fe34c2c9073a90d8d98bd365ddaeb1ea89a2a6..774eb936e2764cabce38a6f05bbb96e781df65a7 100644
+--- a/src/i18n-keysets/wizard.hierarchy-editor/keyset.json
++++ b/src/i18n-keysets/wizard.hierarchy-editor/keyset.json
+@@ -39,6 +39,10 @@
+     "selector_title": {
+       "en": "APPROVED",
+       "ru": "APPROVED"
++    },
++    "hint_min-fields": {
++      "en": "APPROVED",
++      "ru": "APPROVED"
+     }
+   }
+ }
+diff --git a/src/i18n-keysets/wizard.hierarchy-editor/ru.json b/src/i18n-keysets/wizard.hierarchy-editor/ru.json
+index 610ccb3e4551151f8f0b8fe02ae2942d0cc0d583..60072c0917892dce4481a61d4b960877ba0591b7 100644
+--- a/src/i18n-keysets/wizard.hierarchy-editor/ru.json
++++ b/src/i18n-keysets/wizard.hierarchy-editor/ru.json
+@@ -6,5 +6,6 @@
+   "help_tooltip": "Редактирование иерархии. Порядок полей определяет порядок их развертывания",
+   "name-placeholder": "Название",
+   "new_hierarchy": "Новая иерархия",
+-  "selector_title": "Доступно"
++  "selector_title": "Доступно",
++  "hint_min-fields": "Добавьте минимум два поля для перехода между уровнями."
+ }
+diff --git a/src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/__tests__/drill-down.test.ts b/src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/__tests__/drill-down.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..7f9835648ded929d053279cffae3eef43b8a6bd0
+--- /dev/null
++++ b/src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/__tests__/drill-down.test.ts
+@@ -0,0 +1,131 @@
++import type {DrillDownData, Field} from '../../../../../../../../shared';
++import {DATASET_FIELD_TYPES, IS_NULL_FILTER_TEMPLATE} from '../../../../../../../../shared';
++import {attachPivotDrillDown} from '../helpers/drill-down';
++import type {ChartkitCell, PivotData, PivotField} from '../types';
++
++const fieldsItemIdMap: Record<string, PivotField> = {
++    0: {
++        id: 'category',
++        title: 'Category',
++        legend_item_id: 0,
++        item_type: 'dimension',
++        field_type: 'DIMENSION',
++        data_type: DATASET_FIELD_TYPES.STRING,
++        role_spec: {role: 'data'},
++    },
++    1: {
++        id: 'total',
++        title: 'Total',
++        legend_item_id: 1,
++        item_type: 'placeholder',
++        field_type: 'DIMENSION',
++        data_type: DATASET_FIELD_TYPES.STRING,
++        role_spec: {role: 'total'},
++    },
++};
++const drillDownData: DrillDownData = {
++    fields: [{guid: 'category'}, {guid: 'product'}] as Field[],
++    level: 0,
++    filters: ['', ''],
++    breadcrumbs: ['Category', 'Product'],
++};
++
++function prepare(axis: 'rows' | 'columns', value: string | null = 'Furniture') {
++    const pivotData: PivotData = {
++        order: [],
++        columns: axis === 'columns' ? [[[[value as string, 0, 0]]]] : [[]],
++        rows: [
++            {header: axis === 'rows' ? [[[value as string, 0, 0]]] : [], values: [[['42', 2, 2]]]},
++        ],
++    };
++    const header: ChartkitCell = {
++        value,
++        onClick: {action: 'setParams', args: {_sortRowMeta: 'sort'}},
++        sortDirection: 'asc',
++    };
++    const measure: ChartkitCell = {value: 42};
++    const rows = [{cells: axis === 'rows' ? [header, measure] : [measure]}];
++    return {rows, pivotData, fieldsItemIdMap, drillDownData};
++}
++
++describe('pivot drilldown', () => {
++    test.each(['rows', 'columns'] as const)('drills using raw %s dimensions', (axis) => {
++        const args = prepare(axis, '2026-12-11');
++        attachPivotDrillDown(args);
++        expect(args.rows[0].cells.every((cell) => cell.drillDownFilterValue === '2026-12-11')).toBe(
++            true,
++        );
++    });
++
++    test.each(['rows', 'columns'] as const)('uses a null filter for %s', (axis) => {
++        const args = prepare(axis, null);
++        attachPivotDrillDown(args);
++        expect(args.rows[0].cells.at(-1)?.drillDownFilterValue).toBe(IS_NULL_FILTER_TEMPLATE);
++    });
++
++    test('drilldown takes precedence over active row header sorting', () => {
++        const args = prepare('rows');
++        attachPivotDrillDown(args);
++        expect(args.rows[0].cells[0].onClick).toBeUndefined();
++        expect(args.rows[0].cells[0].sortDirection).toBeUndefined();
++    });
++
++    test.each([undefined, {...drillDownData, level: 1}])(
++        'preserves sorting when drilldown is unavailable',
++        (data) => {
++            const args = {...prepare('rows'), drillDownData: data};
++            attachPivotDrillDown(args);
++            expect(args.rows[0].cells[0].onClick?.args).toEqual({_sortRowMeta: 'sort'});
++            expect(
++                args.rows[0].cells.every((cell) => cell.drillDownFilterValue === undefined),
++            ).toBe(true);
++        },
++    );
++
++    test.each(['rows', 'columns'] as const)('does not drill through %s totals', (axis) => {
++        const args = prepare(axis);
++        if (axis === 'rows') {
++            args.pivotData.rows[0].header.push([['', 1, 1]]);
++            args.rows[0].cells.splice(1, 0, {value: 'Total', isTotalCell: true});
++        } else {
++            args.pivotData.columns[0].push([['', 1, 1]]);
++        }
++        attachPivotDrillDown(args);
++        expect(args.rows[0].cells.every((cell) => cell.drillDownFilterValue === undefined)).toBe(
++            true,
++        );
++    });
++
++    test('does not attach another row member to a grouped ancestor', () => {
++        const args = prepare('rows');
++        args.pivotData.rows[0].header.unshift([['Parent', 3, 3]]);
++        args.rows[0].cells.unshift({value: 'Parent'});
++        attachPivotDrillDown(args);
++        expect(args.rows[0].cells[0].drillDownFilterValue).toBeUndefined();
++        expect(args.rows[0].cells[1].drillDownFilterValue).toBe('Furniture');
++    });
++
++    test('keeps markup and missing intersections non-interactive', () => {
++        const args = prepare('rows');
++        args.rows[0].cells[0].type = 'markup';
++        args.pivotData.rows[0].values[0] = null;
++        attachPivotDrillDown(args);
++        expect(args.rows[0].cells.every((cell) => cell.drillDownFilterValue === undefined)).toBe(
++            true,
++        );
++    });
++
++    test('keeps empty dimension values non-interactive, like flat tables', () => {
++        const args = prepare('rows', '');
++        attachPivotDrillDown(args);
++        expect(args.rows[0].cells.every((cell) => cell.drillDownFilterValue === undefined)).toBe(
++            true,
++        );
++    });
++
++    test('supports numeric zero as a dimension', () => {
++        const args = prepare('rows', '0');
++        attachPivotDrillDown(args);
++        expect(args.rows[0].cells[1].drillDownFilterValue).toBe('0');
++    });
++});
+diff --git a/src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/__tests__/row-groups.test.ts b/src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/__tests__/row-groups.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..e3ae80b3310998a3b3e66f8f7f07938eefbe9102
+--- /dev/null
++++ b/src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/__tests__/row-groups.test.ts
+@@ -0,0 +1,67 @@
++import {DATASET_FIELD_TYPES} from '../../../../../../../../shared';
++import {attachPivotRowGroups} from '../helpers/row-groups';
++import type {ChartkitCell, PivotData, PivotField} from '../types';
++
++const fieldsItemIdMap: Record<string, PivotField> = Object.fromEntries(
++    ['category', 'child', 'total'].map((id, index) => [
++        index,
++        {
++            id,
++            title: id,
++            legend_item_id: index,
++            role_spec: {role: 'data'},
++            data_type: DATASET_FIELD_TYPES.STRING,
++            field_type: 'DIMENSION',
++            item_type: id === 'total' ? 'placeholder' : 'dimension',
++        },
++    ]),
++);
++
++function prepare() {
++    const pivotData: PivotData = {
++        columns: [],
++        order: [],
++        rows: [
++            {header: [[['A', 0, 0]], [['x', 1, 1]]], values: []},
++            {header: [[['A', 0, 0]], [['y', 1, 1]]], values: []},
++            {header: [[['A', 0, 0]], [['', 2, 1]]], values: []},
++            {header: [[['B', 0, 0]], [['x', 1, 1]]], values: []},
++            {header: [[['', 2, 0]], [['', 2, 1]]], values: []},
++        ],
++    };
++    const rows = pivotData.rows.map(({header}) => ({
++        cells: header.map((cell): ChartkitCell => ({value: cell?.[0][0]})),
++    }));
++    return {pivotData, rows, fieldsItemIdMap};
++}
++
++test('groups only members with a backend subtotal and does not group grand totals', () => {
++    const args = prepare();
++    attachPivotRowGroups(args);
++    const group = args.rows[0].cells[0].pivotGroup;
++    expect(group).toEqual({id: JSON.stringify([['category', 'A']]), subtotal: false});
++    expect(args.rows[1].cells[0].pivotGroup).toEqual(group);
++    expect(args.rows[2].cells[0].pivotGroup).toEqual({...group, subtotal: true});
++    expect(args.rows[3].cells[0].pivotGroup).toBeUndefined();
++    expect(args.rows[4].cells[0].pivotGroup).toBeUndefined();
++    expect(args.rows[0].cells[1].pivotGroup).toBeUndefined();
++});
++
++test('preserves drilldown, sorting and values on grouped cells', () => {
++    const args = prepare();
++    Object.assign(args.rows[0].cells[0], {
++        drillDownFilterValue: 'A',
++        onClick: {action: 'setParams', args: {sort: 'asc'}},
++    });
++    const before = {...args.rows[0].cells[0]};
++    attachPivotRowGroups(args);
++    expect(args.rows[0].cells[0]).toMatchObject(before);
++});
++
++test('does not add controls to a pivot without subtotals', () => {
++    const args = prepare();
++    args.pivotData.rows = args.pivotData.rows.slice(0, 2);
++    args.rows = args.rows.slice(0, 2);
++    attachPivotRowGroups(args);
++    expect(args.rows.flatMap((row) => row.cells).every((cell) => !cell.pivotGroup)).toBe(true);
++});
+diff --git a/src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/helpers/drill-down.ts b/src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/helpers/drill-down.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..eca7e1846d2cba5d9e5b843ccf5a411da5b61ccd
+--- /dev/null
++++ b/src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/helpers/drill-down.ts
+@@ -0,0 +1,63 @@
++import type {DrillDownData} from '../../../../../../../../shared';
++import {getTableDrillDownFilterValue} from '../../helpers/drill-down';
++import type {ChartkitCell, PivotData, PivotField} from '../types';
++
++import {isRowWithTotals} from './totals';
++
++type Args = {
++    rows: {cells: ChartkitCell[]}[];
++    pivotData: PivotData;
++    fieldsItemIdMap: Record<string, PivotField>;
++    drillDownData?: DrillDownData;
++};
++
++export function attachPivotDrillDown({rows, pivotData, fieldsItemIdMap, drillDownData}: Args) {
++    if (!drillDownData || drillDownData.level >= drillDownData.fields.length - 1) {
++        return;
++    }
++
++    const field = drillDownData.fields[drillDownData.level];
++    if (!field) {
++        return;
++    }
++
++    const getFilter = (header: PivotData['rows'][number]['header']) => {
++        // Aggregated headers do not identify a single member of the hierarchy.
++        if (isRowWithTotals(header, fieldsItemIdMap)) {
++            return undefined;
++        }
++        const cell = header.find((item) => item && fieldsItemIdMap[item[0][1]]?.id === field.guid);
++        return cell ? getTableDrillDownFilterValue(cell[0][0]) : undefined;
++    };
++
++    rows.forEach((row, rowIndex) => {
++        const sourceRow = pivotData.rows[rowIndex];
++        const rowFilter = getFilter(sourceRow.header);
++        row.cells.forEach((cell, cellIndex) => {
++            if (cell.isTotalCell || cell.type === 'markup') {
++                return;
++            }
++            const valueIndex = cellIndex - sourceRow.header.length;
++            let filter: string | undefined;
++            if (valueIndex < 0) {
++                const sourceCell = sourceRow.header[cellIndex];
++                if (sourceCell && fieldsItemIdMap[sourceCell[0][1]]?.id === field.guid) {
++                    filter = rowFilter;
++                }
++            } else if (sourceRow.values[valueIndex]) {
++                const column = pivotData.columns[valueIndex] || [];
++                const isTotal = isRowWithTotals([...sourceRow.header, ...column], fieldsItemIdMap);
++                if (!isTotal) {
++                    filter = rowFilter ?? getFilter(column);
++                }
++            }
++
++            if (filter) {
++                cell.drillDownFilterValue = filter;
++                // Row-header sorting otherwise takes precedence over drilldown.
++                delete cell.onClick;
++                delete cell.sortDirection;
++            }
++        });
++    });
++}
+diff --git a/src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/helpers/row-groups.ts b/src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/helpers/row-groups.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..7642bf79cf16e624767f2d38a87182fb150793bd
+--- /dev/null
++++ b/src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/helpers/row-groups.ts
+@@ -0,0 +1,48 @@
++import type {ChartkitCell, PivotData, PivotField} from '../types';
++
++// Only offer collapse when the backend supplied the group's actual aggregate.
++// Summing visible cells would give incorrect averages, distinct counts, etc.
++export function attachPivotRowGroups({
++    rows,
++    pivotData,
++    fieldsItemIdMap,
++}: {
++    rows: {cells: ChartkitCell[]}[];
++    pivotData: PivotData;
++    fieldsItemIdMap: Record<string, PivotField>;
++}) {
++    const paths = pivotData.rows.map(({header}) => {
++        const path: unknown[] = [];
++        let subtotal = false;
++        for (const cell of header) {
++            const value = cell?.[0];
++            if (!value) {
++                break;
++            }
++            const field = fieldsItemIdMap[value[1]];
++            if (field?.item_type === 'placeholder') {
++                subtotal = true;
++                break;
++            }
++            if (field?.field_type !== 'DIMENSION') {
++                break;
++            }
++            path.push([field.id, value[0]]);
++        }
++        return {path, subtotal};
++    });
++    const groups = new Set(
++        paths
++            .filter(({path, subtotal}) => subtotal && path.length)
++            .map(({path}) => JSON.stringify(path)),
++    );
++    paths.forEach(({path, subtotal}, rowIndex) => {
++        path.forEach((_, index) => {
++            const id = JSON.stringify(path.slice(0, index + 1));
++            const cell = rows[rowIndex]?.cells[index];
++            if (groups.has(id) && cell && cell.type !== 'markup') {
++                cell.pivotGroup = {id, subtotal: subtotal && index === path.length - 1};
++            }
++        });
++    });
++}
+diff --git a/src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/index.ts b/src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/index.ts
+index 27db4cef8b983894b8b8fc551a9a1ff8f2b60949..5a1741b9c8285831ce5224c1d480f038939d1313 100644
+--- a/src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/index.ts
++++ b/src/server/modes/charts/plugins/datalens/preparers/backend-pivot-table/index.ts
+@@ -4,11 +4,13 @@ import {getPivotTableSubTotals} from '../../utils/pivot-table/totals';
+ import {addActionParamValue} from '../helpers/action-params';
+ import type {PrepareFunctionArgs} from '../types';
+ 
++import {attachPivotDrillDown} from './helpers/drill-down';
+ import {
+     getActualizedPlaceholderItem,
+     getPivotTableSettingsFromField,
+     getValuesByField,
+ } from './helpers/misc';
++import {attachPivotRowGroups} from './helpers/row-groups';
+ import {isSortByRoleAllowed} from './helpers/sort';
+ import {getGrandTotalsRowIndex, setTotalsHeaders} from './helpers/totals';
+ import {generateTableHead} from './table-head-generator';
+@@ -174,6 +176,15 @@ const backendPivotTablePreparer = (args: PrepareFunctionArgs): BackendPivotTable
+         defaultColorPaletteId,
+     });
+ 
++    attachPivotRowGroups({rows, pivotData, fieldsItemIdMap});
++
++    attachPivotDrillDown({
++        rows,
++        pivotData,
++        fieldsItemIdMap,
++        drillDownData: shared.sharedData.drillDownData,
++    });
++
+     const columns = pivotData.columns;
+ 
+     let lineHeaderLength: number;
+diff --git a/src/server/modes/charts/plugins/datalens/preparers/helpers/drill-down.ts b/src/server/modes/charts/plugins/datalens/preparers/helpers/drill-down.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b711c021437c5fb92fff57be71d465e27673fd26
+--- /dev/null
++++ b/src/server/modes/charts/plugins/datalens/preparers/helpers/drill-down.ts
+@@ -0,0 +1,13 @@
++import {IS_NULL_FILTER_TEMPLATE} from '../../../../../../../shared';
++
++export function getTableDrillDownFilterValue(value: unknown): string | undefined {
++    if (value === null) {
++        return IS_NULL_FILTER_TEMPLATE;
++    }
++
++    if (value === undefined || typeof value === 'object') {
++        return undefined;
++    }
++
++    return String(value);
++}
+diff --git a/src/server/modes/charts/plugins/datalens/preparers/old-pivot-table/__tests__/old-pivot-table.test.ts b/src/server/modes/charts/plugins/datalens/preparers/old-pivot-table/__tests__/old-pivot-table.test.ts
+index a75da69f53982469dadde70c628c0107491d9ebf..7d4ed4341d62710ab70f664b357d7e662759fcfa 100644
+--- a/src/server/modes/charts/plugins/datalens/preparers/old-pivot-table/__tests__/old-pivot-table.test.ts
++++ b/src/server/modes/charts/plugins/datalens/preparers/old-pivot-table/__tests__/old-pivot-table.test.ts
+@@ -1,3 +1,6 @@
++import cloneDeep from 'lodash/cloneDeep';
++
++import type {TableCommonCell} from '../../../../../../../../shared';
+ import preparePivotTable from '../old-pivot-table';
+ const {
+     baseCase1,
+@@ -260,3 +263,39 @@ describe('pivot-table', () => {
+         expect(result.rows[12].cells[2].value).toEqual(2433471983.5393696);
+     });
+ });
++
++describe('legacy pivot drilldown', () => {
++    test('does not add drilldown to pseudo fields without a hierarchy', () => {
++        const result = preparePivotTable(cloneDeep(baseCase5));
++        expect(
++            result.rows?.every((row) =>
++                row.cells.every((cell: TableCommonCell) => !('drillDownFilterValue' in cell)),
++            ),
++        ).toBe(true);
++    });
++
++    test.each([
++        ['columns', baseCase1, 0],
++        ['rows', baseCase6, 1],
++    ])('passes raw hierarchy values from %s to data cells', (_axis, fixture, placeholderIndex) => {
++        const args = cloneDeep(fixture);
++        const field = args.placeholders[placeholderIndex].items[0];
++        args.shared = {
++            sharedData: {
++                drillDownData: {
++                    level: 0,
++                    fields: [field, {...field, guid: 'next-level'}],
++                    breadcrumbs: ['Ship Mode', 'Next'],
++                    filters: ['', ''],
++                },
++            },
++        };
++        const result = preparePivotTable(args);
++        expect(result.rows?.[0].cells.at(-1).drillDownFilterValue).toBe(
++            placeholderIndex === 0 ? 'Standard Class' : 'First Class',
++        );
++        if (placeholderIndex === 1) {
++            expect(result.rows?.[0].cells[0].drillDownFilterValue).toBe('First Class');
++        }
++    });
++});
+diff --git a/src/server/modes/charts/plugins/datalens/preparers/old-pivot-table/old-pivot-table.ts b/src/server/modes/charts/plugins/datalens/preparers/old-pivot-table/old-pivot-table.ts
+index dd3481cda89ee536314c8510cee137384de820df..b922701a2c4ef5f919f9397bbb186d65a8e44597 100644
+--- a/src/server/modes/charts/plugins/datalens/preparers/old-pivot-table/old-pivot-table.ts
++++ b/src/server/modes/charts/plugins/datalens/preparers/old-pivot-table/old-pivot-table.ts
+@@ -18,6 +18,7 @@ import {
+     log,
+     logTiming,
+ } from '../../utils/misc-helpers';
++import {getTableDrillDownFilterValue} from '../helpers/drill-down';
+ import type {PrepareFunctionArgs} from '../types';
+ 
+ // A secure delimiter that connects keys
+@@ -45,8 +46,15 @@ function preparePivotTable({
+     idToTitle,
+     idToDataType,
+     ChartEditor,
++    shared,
+ }: PrepareFunctionArgs) {
+     const {data, order} = resultData;
++    const drillDownData = shared?.sharedData?.drillDownData;
++    const drillDownField = drillDownData?.fields[drillDownData.level];
++    const drillDownFieldIndex = drillDownField
++        ? findIndexInOrder(order, drillDownField, idToTitle[drillDownField.guid])
++        : -1;
++    const drillDownValues: Record<string, string | undefined> = {};
+ 
+     // Fields dragged into "columns"
+     const c: any[] = placeholders[0].items;
+@@ -554,6 +562,11 @@ function preparePivotTable({
+                 const specialKey = `${cPathSpecial};${rPathSpecial}`;
+ 
+                 hashTable[specialKey] = [value];
++                if (drillDownFieldIndex >= 0) {
++                    drillDownValues[specialKey] = getTableDrillDownFilterValue(
++                        values[drillDownFieldIndex],
++                    );
++                }
+                 hashTableFormatted[specialKey] = [formattedValue];
+                 typeTable[specialKey] = dataType;
+ 
+@@ -575,6 +588,11 @@ function preparePivotTable({
+                 }
+             } else {
+                 hashTable[key] = [value];
++                if (drillDownFieldIndex >= 0) {
++                    drillDownValues[key] = getTableDrillDownFilterValue(
++                        values[drillDownFieldIndex],
++                    );
++                }
+                 hashTableFormatted[key] = [formattedValue];
+                 typeTable[key] = dataType;
+ 
+@@ -793,6 +811,11 @@ function preparePivotTable({
+                     }
+ 
+                     const cell = {
++                        ...(drillDownField &&
++                        r[level]?.guid === drillDownField.guid &&
++                        rTypes[level] !== 'markup'
++                            ? {drillDownFilterValue: getTableDrillDownFilterValue(headRowLevel)}
++                            : {}),
+                         value,
+                         originalValue,
+                         formattedValue,
+@@ -1138,6 +1161,9 @@ function preparePivotTable({
+                 lineHeight: '15px',
+             });
+ 
++            if (type !== 'markup' && drillDownValues[key] !== undefined) {
++                cell.drillDownFilterValue = drillDownValues[key];
++            }
+             dataCells.push(cell);
+         });
+ 
+diff --git a/src/shared/types/chartkit/table.ts b/src/shared/types/chartkit/table.ts
+index b819a5857c3892ab9a437e8794e49fc038ad52b4..cd30031c79f34cfec5792669bcc1c646ebfb08ba 100644
+--- a/src/shared/types/chartkit/table.ts
++++ b/src/shared/types/chartkit/table.ts
+@@ -32,6 +32,8 @@ export interface TableCommonCell {
+     treeOffset?: number;
+     treeNodeState?: 'open' | 'closed';
+     drillDownFilterValue?: string;
++    /** Pivot group identity and whether this row contains its server subtotal. */
++    pivotGroup?: {id: string; subtotal: boolean};
+     // formatted number from Wizard
+     formattedValue?: string;
+     css?: ChartKitCss;
+diff --git a/src/ui/constants/visualizations/pivotTable.ts b/src/ui/constants/visualizations/pivotTable.ts
+index 55ec09cf8ad96c29ea790b185e3ad8c1938b3dae..1a343dd33aa445eef4c6236fc512eb824910df68 100644
+--- a/src/ui/constants/visualizations/pivotTable.ts
++++ b/src/ui/constants/visualizations/pivotTable.ts
+@@ -9,7 +9,7 @@ import {
+ } from 'shared';
+ import {prepareFieldToMeasureTransformation} from 'units/wizard/utils/visualization';
+ 
+-import {ITEM_TYPES, PRIMITIVE_DATA_TYPES} from '../misc';
++import {ITEM_TYPES, PRIMITIVE_DATA_TYPES_AND_HIERARCHY} from '../misc';
+ 
+ import {onTableDimensionsChange} from './flatTable';
+ 
+@@ -84,7 +84,7 @@ export const PIVOT_TABLE_VISUALIZATION: TableShared['visualization'] = {
+             checkAllowed: (field) => {
+                 return ITEM_TYPES.DIMENSIONS_AND_PSEUDO.has(field.type) && !isMeasureValue(field);
+             },
+-            allowedDataTypes: new Set([...PRIMITIVE_DATA_TYPES, 'markup']),
++            allowedDataTypes: new Set([...PRIMITIVE_DATA_TYPES_AND_HIERARCHY, 'markup']),
+             id: PlaceholderId.PivotTableColumns,
+             type: 'pivot-table-columns',
+             title: 'section_columns',
+@@ -94,7 +94,7 @@ export const PIVOT_TABLE_VISUALIZATION: TableShared['visualization'] = {
+         },
+         {
+             allowedTypes: undefined,
+-            allowedDataTypes: new Set([...PRIMITIVE_DATA_TYPES, 'markup']),
++            allowedDataTypes: new Set([...PRIMITIVE_DATA_TYPES_AND_HIERARCHY, 'markup']),
+             id: PlaceholderId.PivotTableRows,
+             type: 'rows',
+             title: 'section_rows',
+diff --git a/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/components/Table/Table.tsx b/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/components/Table/Table.tsx
+index eea0e2b920de312269ea44edf0e4951e902d303a..1910afd40e07af0577320427c0741e7675751268 100644
+--- a/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/components/Table/Table.tsx
++++ b/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/components/Table/Table.tsx
+@@ -30,6 +30,7 @@ import {
+     mapTableData,
+ } from '../../utils';
+ import type {GetCellActionParamsArgs} from '../../utils';
++import {filterPivotRows, getCollapsedPivotGroups} from '../../utils/pivot-groups';
+ import {TableTitleView} from '../TableTitleView/TableTitleView';
+ 
+ import {TableBody} from './TableBody';
+@@ -76,10 +77,31 @@ export const Table = React.memo<Props>((props: Props) => {
+ 
+     const [cellMinSizes, setCellMinWidth] = React.useState<number[] | null>(null);
+ 
+-    const data = React.useMemo(() => mapTableData(originalData), [originalData]);
++    const mappedData = React.useMemo(() => mapTableData(originalData), [originalData]);
++    const [expandedGroups, setExpandedGroups] = React.useState<Set<string>>(() => new Set());
++    const collapsedGroups = React.useMemo(
++        () => getCollapsedPivotGroups(mappedData.rows, expandedGroups),
++        [mappedData.rows, expandedGroups],
++    );
++    const togglePivotGroup = React.useCallback((id: string) => {
++        setExpandedGroups((previous) => {
++            const expanded = new Set(previous);
++            if (expanded.has(id)) {
++                expanded.delete(id);
++            } else {
++                expanded.add(id);
++            }
++            return expanded;
++        });
++    }, []);
++    const data = React.useMemo(
++        () => ({...mappedData, rows: filterPivotRows(mappedData.rows, collapsedGroups)}),
++        [mappedData, collapsedGroups],
++    );
+     const pagination = {
+         currentPage: Number(get(currentParams, '_page')) || 0,
+-        rowsCount: data.rows.length,
++        // Pagination describes the server page, including locally collapsed rows.
++        rowsCount: mappedData.rows.length,
+         pageLimit: config?.paginator?.limit ?? Infinity,
+     };
+ 
+@@ -181,6 +203,8 @@ export const Table = React.memo<Props>((props: Props) => {
+         backgroundColor,
+         preserveWhiteSpace: config?.preserveWhiteSpace,
+         disableCellFormatting,
++        collapsedGroups,
++        onTogglePivotGroup: togglePivotGroup,
+     });
+ 
+     const noData = !props.widgetData.data?.head?.length;
+diff --git a/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/components/Table/__tests__/Table-pagination.test.tsx b/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/components/Table/__tests__/Table-pagination.test.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..9e3f94802a128d96f9267ba68a91a9411199e831
+--- /dev/null
++++ b/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/components/Table/__tests__/Table-pagination.test.tsx
+@@ -0,0 +1,97 @@
++import React from 'react';
++
++import {ThemeProvider} from '@gravity-ui/uikit';
++import {fireEvent, render, screen} from '@testing-library/react';
++
++import type {TableWidgetData} from '../../../../../../../types';
++import {Table} from '../Table';
++
++// Supply deterministic layout; retain the real table state, row filtering and paginator.
++jest.mock('../usePreparedTableData', () => ({
++    usePreparedTableData: ({
++        data,
++        onTogglePivotGroup,
++    }: {
++        data: {rows: unknown[]};
++        onTogglePivotGroup: (id: string) => void;
++    }) => ({
++        header: {rows: []},
++        footer: {rows: []},
++        totalSize: 60,
++        body: {
++            rows: [
++                {
++                    id: 'group',
++                    index: 0,
++                    cells: [
++                        {
++                            id: 'group',
++                            index: 0,
++                            content: (
++                                <button
++                                    onClick={(event) => {
++                                        event.stopPropagation();
++                                        onTogglePivotGroup('A');
++                                    }}
++                                >
++                                    Toggle group
++                                </button>
++                            ),
++                        },
++                        {
++                            id: 'count',
++                            index: 1,
++                            content: <span data-qa="visible-rows">{data.rows.length}</span>,
++                        },
++                    ],
++                },
++            ],
++        },
++    }),
++}));
++jest.mock('../BackgroundTable', () => ({
++    BackgroundTable: ({onChangeMinWidth}: {onChangeMinWidth: (sizes: number[]) => void}) => {
++        React.useEffect(() => onChangeMinWidth([100]), []);
++        return null;
++    },
++}));
++
++test('collapse keeps the server page range and next-page navigation', () => {
++    const onChangeParams = jest.fn();
++    const widgetData = {
++        config: {paginator: {enabled: true, limit: 100}},
++        params: {_page: ['1']},
++        data: {
++            head: [{name: 'Category', type: 'text'}],
++            rows: Array.from({length: 100}, (_, i) => ({
++                cells: [
++                    {
++                        value: String(i),
++                        ...(i < 25 ? {pivotGroup: {id: 'A', subtotal: i === 24}} : {}),
++                    },
++                ],
++            })),
++        },
++    } as unknown as TableWidgetData;
++    render(
++        <ThemeProvider>
++            <Table
++                widgetData={widgetData}
++                dimensions={{width: 500, height: 300}}
++                onChangeParams={onChangeParams}
++            />
++        </ThemeProvider>,
++    );
++    const next = screen.getByTestId('chartkit-table-paginator-next-btn');
++    const range = screen.getByTestId('chartkit-table-paginator-range');
++    const originalRange = range.textContent;
++    expect(screen.getByTestId('visible-rows')).toHaveTextContent('76');
++    fireEvent.click(screen.getByRole('button', {name: 'Toggle group'}));
++    expect(screen.getByTestId('visible-rows')).toHaveTextContent('100');
++    fireEvent.click(screen.getByRole('button', {name: 'Toggle group'}));
++    expect(screen.getByTestId('visible-rows')).toHaveTextContent('76');
++    expect(range.textContent).toBe(originalRange);
++    expect(next).toBeEnabled();
++    fireEvent.click(next);
++    expect(onChangeParams).toHaveBeenCalledWith({_page: '2'});
++});
+diff --git a/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/components/Table/types.ts b/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/components/Table/types.ts
+index 943a1fcaf0052731ba5eaeabb03e4c6803e89449..b1f009ed5f7f44076e481b1c36c058e7ae5f85e9 100644
+--- a/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/components/Table/types.ts
++++ b/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/components/Table/types.ts
+@@ -1,7 +1,7 @@
+ import type React from 'react';
+ 
+ import type {RowData, SortingFnOption} from '@tanstack/react-table';
+-import type {TableCellVeticalAlignment} from 'shared/types/chartkit/table';
++import type {TableCellVeticalAlignment, TableCommonCell} from 'shared/types/chartkit/table';
+ 
+ declare module '@tanstack/react-table' {
+     // eslint-disable-next-line @typescript-eslint/no-unused-vars
+@@ -15,6 +15,7 @@ declare module '@tanstack/react-table' {
+ }
+ 
+ export interface CellData {
++    pivotGroup?: TableCommonCell['pivotGroup'];
+     value: unknown;
+     formattedValue?: string;
+     css?: React.CSSProperties;
+diff --git a/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/components/Table/usePreparedTableData.ts b/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/components/Table/usePreparedTableData.ts
+index 3669cb9c6814997f27affe89b40de2819407572a..0fba2b2544f51c96d6a62cfd41624487a34b7488 100644
+--- a/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/components/Table/usePreparedTableData.ts
++++ b/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/components/Table/usePreparedTableData.ts
+@@ -1,5 +1,7 @@
+ import React from 'react';
+ 
++import {ChevronDown, ChevronRight} from '@gravity-ui/icons';
++import {Button, Icon} from '@gravity-ui/uikit';
+ import type {ColumnDef, Row, SortingState, TableOptions} from '@tanstack/react-table';
+ import {
+     flexRender,
+@@ -169,6 +171,8 @@ export const usePreparedTableData = (props: {
+     backgroundColor?: string;
+     preserveWhiteSpace?: boolean;
+     disableCellFormatting?: boolean;
++    collapsedGroups?: ReadonlySet<string>;
++    onTogglePivotGroup?: (id: string) => void;
+ }): TableViewData => {
+     const {
+         dimensions,
+@@ -182,6 +186,8 @@ export const usePreparedTableData = (props: {
+         backgroundColor,
+         preserveWhiteSpace,
+         disableCellFormatting,
++        collapsedGroups,
++        onTogglePivotGroup,
+     } = props;
+     const [shouldResize, resize] = React.useState<string | null>(null);
+ 
+@@ -493,7 +499,39 @@ export const usePreparedTableData = (props: {
+                     typeof cell.column.columnDef.cell === 'function'
+                         ? cell.column.columnDef.cell
+                         : () => cell.column.columnDef.cell;
+-                const {verticalAlignment} = originalCellData;
++                const {verticalAlignment, pivotGroup} = originalCellData;
++                const expanded = pivotGroup ? !collapsedGroups?.has(pivotGroup.id) : false;
++                const renderedContent = renderCell(cell.getContext());
++                const content =
++                    pivotGroup && onTogglePivotGroup
++                        ? React.createElement(
++                              React.Fragment,
++                              null,
++                              React.createElement(
++                                  Button,
++                                  {
++                                      view: 'flat',
++                                      size: 'xs',
++                                      qa: 'pivot-group-toggle',
++                                      'aria-label': String(
++                                          originalCellData.formattedValue ??
++                                              originalCellData.value ??
++                                              '',
++                                      ),
++                                      'aria-expanded': expanded,
++                                      onClick: (event: React.MouseEvent) => {
++                                          event.stopPropagation();
++                                          onTogglePivotGroup(pivotGroup.id);
++                                      },
++                                  },
++                                  React.createElement(Icon, {
++                                      data: expanded ? ChevronDown : ChevronRight,
++                                      size: 12,
++                                  }),
++                              ),
++                              renderedContent,
++                          )
++                        : renderedContent;
+ 
+                 const cellData: BodyCellViewData = {
+                     id: cell.id,
+@@ -501,7 +539,7 @@ export const usePreparedTableData = (props: {
+                     style: cellStyle,
+                     contentStyle,
+                     verticalAlignment,
+-                    content: renderCell(cell.getContext()),
++                    content,
+                     type: get(originalCellData, 'type', get(originalHeadData, 'type')),
+                     contentType: originalCellData?.value === null ? 'null' : undefined,
+                     pinned,
+@@ -529,7 +567,15 @@ export const usePreparedTableData = (props: {
+ 
+             return rowsAcc;
+         }, []);
+-    }, [tableRows, virtualItems, getCellAdditionStyles, tableRowsData, rowVirtualizer]);
++    }, [
++        tableRows,
++        virtualItems,
++        getCellAdditionStyles,
++        tableRowsData,
++        rowVirtualizer,
++        collapsedGroups,
++        onTogglePivotGroup,
++    ]);
+ 
+     const transform = typeof rows[0]?.y !== 'undefined' ? `translateY(${rows[0]?.y}px)` : undefined;
+     const isEndOfPage = rows[rows.length - 1]?.index === tableRows.length - 1;
+diff --git a/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/utils/__tests__/pivot-groups.test.ts b/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/utils/__tests__/pivot-groups.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2379f6ea9c47d80f55fa9d10ac8108f8ae5f2c7
+--- /dev/null
++++ b/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/utils/__tests__/pivot-groups.test.ts
+@@ -0,0 +1,59 @@
++import type {TableCellsRow} from 'shared';
++
++import {filterPivotRows, getCollapsedPivotGroups} from '../pivot-groups';
++
++const row = (groups: {id: string; subtotal: boolean}[], value: number): TableCellsRow => ({
++    cells: [...groups.map((pivotGroup) => ({value: pivotGroup.id, pivotGroup})), {value}],
++});
++
++test('collapse retains actual aggregate, other groups, and the original data', () => {
++    const rows = [
++        row([{id: 'A', subtotal: false}], 10),
++        row([{id: 'A', subtotal: false}], 30),
++        row([{id: 'A', subtotal: true}], 20),
++        row([{id: 'B', subtotal: false}], 100),
++    ];
++    expect(filterPivotRows(rows, new Set(['A']))).toEqual([rows[2], rows[3]]);
++    expect(rows).toHaveLength(4);
++    expect(filterPivotRows(rows, new Set())).toBe(rows);
++});
++
++test('nested collapse keeps only its own subtotal; parent collapse hides child subtotals too', () => {
++    const parent = {id: 'A', subtotal: false};
++    const rows = [
++        row([parent, {id: 'A/x', subtotal: false}], 3),
++        row([parent, {id: 'A/x', subtotal: true}], 3),
++        row([{id: 'A', subtotal: true}], 3),
++    ];
++    expect(filterPivotRows(rows, new Set(['A/x']))).toEqual([rows[1], rows[2]]);
++    expect(filterPivotRows(rows, new Set(['A', 'A/x']))).toEqual([rows[2]]);
++});
++
++test('ordinary table rows are unaffected', () => {
++    const rows = [{cells: [{value: 1}]}, {cells: ['text']}];
++    expect(filterPivotRows(rows, new Set(['A']))).toEqual(rows);
++});
++
++test('initial view contains every root subtotal; opening a root reveals its children only', () => {
++    const parent = {id: 'A', subtotal: false};
++    const rows = [
++        row([parent, {id: 'A/x', subtotal: false}], 2),
++        row([parent, {id: 'A/x', subtotal: true}], 2),
++        row([parent, {id: 'A/y', subtotal: false}], 3),
++        row([parent, {id: 'A/y', subtotal: true}], 3),
++        row([{id: 'A', subtotal: true}], 5),
++        row([{id: 'B', subtotal: false}], 7),
++        row([{id: 'B', subtotal: true}], 7),
++    ];
++    const visible = (expanded: string[]) =>
++        filterPivotRows(rows, getCollapsedPivotGroups(rows, new Set(expanded)));
++    expect(visible([])).toEqual([rows[4], rows[6]]);
++    expect(visible(['A'])).toEqual([rows[1], rows[3], rows[4], rows[6]]);
++    expect(visible(['A', 'A/x'])).toEqual([rows[0], rows[1], rows[3], rows[4], rows[6]]);
++    expect(visible(['A/x'])).toEqual([rows[4], rows[6]]);
++});
++
++test('known expanded groups remain open after a new data response; new groups start closed', () => {
++    const rows = [row([{id: 'A', subtotal: true}], 5), row([{id: 'B', subtotal: true}], 7)];
++    expect(getCollapsedPivotGroups(rows, new Set(['A']))).toEqual(new Set(['B']));
++});
+diff --git a/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/utils/pivot-groups.ts b/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/utils/pivot-groups.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..0eee09f0b8bc71bde6dbd315151cb597621ed44a
+--- /dev/null
++++ b/src/ui/libs/DatalensChartkit/ChartKit/plugins/Table/renderer/utils/pivot-groups.ts
+@@ -0,0 +1,39 @@
++import type {TableRow} from 'shared';
++
++// New groups start closed. Keep explicit expansion by stable group identity so
++// query refreshes and drilldown do not close the branch the user is exploring.
++export function getCollapsedPivotGroups(
++    rows: TableRow[],
++    expanded: ReadonlySet<string>,
++): Set<string> {
++    const collapsed = new Set<string>();
++    rows.forEach((row) => {
++        if (!('cells' in row)) {
++            return;
++        }
++        row.cells.forEach((cell) => {
++            const group = typeof cell === 'object' && cell?.pivotGroup;
++            if (group && !expanded.has(group.id)) {
++                collapsed.add(group.id);
++            }
++        });
++    });
++    return collapsed;
++}
++
++export function filterPivotRows<T extends TableRow>(
++    rows: T[],
++    collapsed: ReadonlySet<string>,
++): T[] {
++    if (!collapsed.size) {
++        return rows;
++    }
++    return rows.filter(
++        (row) =>
++            !('cells' in row) ||
++            !row.cells.some((cell) => {
++                const group = typeof cell === 'object' && cell?.pivotGroup;
++                return group && collapsed.has(group.id) && !group.subtotal;
++            }),
++    );
++}
+diff --git a/src/ui/units/wizard/actions/__tests__/hierarchy-settings.test.ts b/src/ui/units/wizard/actions/__tests__/hierarchy-settings.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..21b1a290c4d47bb6700ff9e3f27fe7f1f6ee502f
+--- /dev/null
++++ b/src/ui/units/wizard/actions/__tests__/hierarchy-settings.test.ts
+@@ -0,0 +1,29 @@
++import type {Field, HierarchyField} from 'shared';
++import type {DatalensGlobalState} from 'ui';
++import {selectDimensionsByDataset} from 'units/wizard/selectors/dataset';
++
++import {setHierarchies} from '../dataset';
++
++jest.mock('../index', () => ({prepareDataset: jest.fn()}));
++jest.mock('units/wizard/selectors/dataset', () => ({selectDimensionsByDataset: jest.fn()}));
++
++test('refreshing hierarchy dataset fields preserves subtotal settings', () => {
++    const field = {
++        guid: 'field',
++        title: 'Current title',
++        datasetId: 'dataset',
++        valid: true,
++    } as Field;
++    (selectDimensionsByDataset as jest.Mock).mockReturnValue({dataset: {field}});
++    const dispatch = jest.fn();
++    const hierarchy = {
++        guid: 'hierarchy',
++        fields: [{...field, title: 'Old title', subTotalsSettings: {enabled: true}}],
++    } as HierarchyField;
++    setHierarchies({hierarchies: [hierarchy]})(dispatch, () => ({}) as DatalensGlobalState);
++    expect(dispatch.mock.calls[0][0].hierarchies[0].fields[0]).toMatchObject({
++        title: 'Current title',
++        valid: true,
++        subTotalsSettings: {enabled: true},
++    });
++});
+diff --git a/src/ui/units/wizard/actions/dataset.ts b/src/ui/units/wizard/actions/dataset.ts
+index ce1bbce3fc54210763fd4d6c8a42b61485a9bd65..a6d337baf9746ffd8a1e46a99691349e7f5012c2 100644
+--- a/src/ui/units/wizard/actions/dataset.ts
++++ b/src/ui/units/wizard/actions/dataset.ts
+@@ -161,6 +161,7 @@ export function setHierarchies({hierarchies = []}: {hierarchies: HierarchyField[
+                     acc.push({
+                         ...fieldFromDataset,
+                         columnSettings,
++                        subTotalsSettings: hierarchyField.subTotalsSettings,
+                     });
+                 }
+ 
+diff --git a/src/ui/units/wizard/components/HierarchyEditor/HierarchyEditor.tsx b/src/ui/units/wizard/components/HierarchyEditor/HierarchyEditor.tsx
+index 0fce80aacb3c3357d50d5f5ce3b60890f9411e6b..891d0b64ffd0d4e69e0e36a467898ce7c6503a16 100644
+--- a/src/ui/units/wizard/components/HierarchyEditor/HierarchyEditor.tsx
++++ b/src/ui/units/wizard/components/HierarchyEditor/HierarchyEditor.tsx
+@@ -4,7 +4,6 @@ import {ItemSelector} from '@gravity-ui/components';
+ import {Dialog as CommonDialog, HelpMark, Icon, TextInput} from '@gravity-ui/uikit';
+ import block from 'bem-cn-lite';
+ import {i18n} from 'i18n';
+-import omit from 'lodash/omit';
+ import type {Field} from 'shared';
+ import {HierarchyEditorQa} from 'shared';
+ import {getIconForDataType} from 'units/wizard/utils/helpers';
+@@ -26,18 +25,7 @@ interface Props {
+     onChange: (value: string[]) => void;
+ }
+ 
+-interface State {
+-    selectedFields: Record<string, boolean>;
+-}
+-
+-class HierarchyEditor extends React.Component<Props, State> {
+-    constructor(props: Props) {
+-        super(props);
+-
+-        this.state = {
+-            selectedFields: this.getSelectedFields(this.props.value),
+-        };
+-    }
++class HierarchyEditor extends React.Component<Props> {
+     render() {
+         const {
+             value,
+@@ -85,17 +73,17 @@ class HierarchyEditor extends React.Component<Props, State> {
+                             selectorTitle={i18n('wizard.hierarchy-editor', 'selector_title')}
+                             items={fields}
+                             value={value}
+-                            onUpdate={(values) => {
+-                                this.setState({
+-                                    selectedFields: this.getSelectedFields(values),
+-                                });
+-                                onChange(values);
+-                            }}
++                            onUpdate={onChange}
+                             filterItem={this.filterItem}
+                             getItemId={(item: Field) => item.title}
+                             renderItemValue={this.renderItemValue}
+                             hideSelectAllButton={true}
+                         />
++                        {value.length < 2 && (
++                            <div role="status">
++                                {i18n('wizard.hierarchy-editor', 'hint_min-fields')}
++                            </div>
++                        )}
+                         <CommonDialog.Divider className={b('dialog-divider')} />
+                     </CommonDialog.Body>
+                     <CommonDialog.Footer
+@@ -124,18 +112,12 @@ class HierarchyEditor extends React.Component<Props, State> {
+                     error: !item.valid,
+                 })}
+                 onClick={() => {
+-                    let resultValue: string[] = [];
+-                    if (this.state.selectedFields[item.title]) {
+-                        const updatedSelectedFields = omit(this.state.selectedFields, item.title);
+-                        this.setState({selectedFields: updatedSelectedFields});
+-                        resultValue = this.props.value.filter((title) => title !== item.title);
+-                    } else {
+-                        resultValue = [...this.props.value, item.title];
+-                        this.setState({
+-                            selectedFields: {...this.state.selectedFields, [item.title]: true},
+-                        });
+-                    }
+-                    this.props.onChange(resultValue);
++                    const {value, onChange} = this.props;
++                    onChange(
++                        value.includes(item.title)
++                            ? value.filter((title) => title !== item.title)
++                            : [...value, item.title],
++                    );
+                 }}
+             >
+                 <Icon
+@@ -150,16 +132,6 @@ class HierarchyEditor extends React.Component<Props, State> {
+             </div>
+         );
+     };
+-
+-    getSelectedFields = (values: string[]) => {
+-        return values.reduce(
+-            (acc, value) => {
+-                acc[value] = true;
+-                return acc;
+-            },
+-            {} as Record<string, boolean>,
+-        );
+-    };
+ }
+ 
+ export default HierarchyEditor;
+diff --git a/src/ui/units/wizard/components/HierarchyEditor/__tests__/HierarchyEditor.test.tsx b/src/ui/units/wizard/components/HierarchyEditor/__tests__/HierarchyEditor.test.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..692619dfc84df1083c804d99818b4b9f7bae9177
+--- /dev/null
++++ b/src/ui/units/wizard/components/HierarchyEditor/__tests__/HierarchyEditor.test.tsx
+@@ -0,0 +1,74 @@
++import React from 'react';
++
++import {ThemeProvider} from '@gravity-ui/uikit';
++import {fireEvent, render, screen, within} from '@testing-library/react';
++import type {Field} from 'shared';
++
++import HierarchyEditor from '../HierarchyEditor';
++
++// List virtualization needs layout; browser tests cover the real selector.
++jest.mock('@gravity-ui/components', () => ({
++    ...jest.requireActual('@gravity-ui/components'),
++    ItemSelector: ({
++        items,
++        renderItemValue,
++        onUpdate,
++    }: {
++        items: Field[];
++        renderItemValue: (field: Field) => React.ReactNode;
++        onUpdate: (value: string[]) => void;
++    }) => (
++        <div>
++            <button onClick={() => onUpdate([])}>Clear selection</button>
++            {items.map((field) => (
++                <div key={field.guid}>{renderItemValue(field)}</div>
++            ))}
++        </div>
++    ),
++}));
++
++const fields = ['Category', 'Subcategory', 'Product'].map(
++    (title) =>
++        ({
++            title,
++            guid: title,
++            valid: true,
++            data_type: 'string',
++        }) as Field,
++);
++
++function Editor() {
++    const [value, setValue] = React.useState(['Category', 'Product']);
++    return (
++        <HierarchyEditor
++            fields={fields}
++            value={value}
++            hierarchyName="Products"
++            visible={true}
++            onChange={setValue}
++            onClose={jest.fn()}
++            onApply={jest.fn()}
++            onHierarchyNameChange={jest.fn()}
++        />
++    );
++}
++
++test('clear then reselect enables Save after two fields, and supports a third level', () => {
++    render(
++        <ThemeProvider>
++            <Editor />
++        </ThemeProvider>,
++    );
++    const dialog = screen.getByTestId('hierarchy-editor');
++    const save = within(dialog).getByTestId('dialog-apply-button');
++    expect(save).not.toBeDisabled();
++    fireEvent.click(within(dialog).getByRole('button', {name: 'Clear selection'}));
++    expect(save).toBeDisabled();
++    expect(within(dialog).getByRole('status')).toBeVisible();
++    fireEvent.click(within(dialog).getByText('Category', {exact: true}));
++    expect(save).toBeDisabled();
++    fireEvent.click(within(dialog).getByText('Subcategory', {exact: true}));
++    expect(save).not.toBeDisabled();
++    fireEvent.click(within(dialog).getByText('Product', {exact: true}));
++    expect(save).not.toBeDisabled();
++});
+diff --git a/src/ui/units/wizard/containers/Wizard/SectionDataset/HierarchyEditor/HierarchyEditor.tsx b/src/ui/units/wizard/containers/Wizard/SectionDataset/HierarchyEditor/HierarchyEditor.tsx
+index 8075987ef14b34c3d19b196af614e7cb33325706..3d20292c64085b862c49a5dbf1a148e36efcb607 100644
+--- a/src/ui/units/wizard/containers/Wizard/SectionDataset/HierarchyEditor/HierarchyEditor.tsx
++++ b/src/ui/units/wizard/containers/Wizard/SectionDataset/HierarchyEditor/HierarchyEditor.tsx
+@@ -24,6 +24,7 @@ import {
+     selectSubVisualization,
+ } from 'units/wizard/selectors/visualization';
+ import {generateNextTitle} from 'units/wizard/utils/helpers';
++import {getOrderedHierarchyFields} from 'units/wizard/utils/hierarchy';
+ import {v1 as uuidv1} from 'uuid';
+ 
+ import {setHierarchies} from '../../../../actions/dataset';
+@@ -111,12 +112,11 @@ class HierarchyEditorContainer extends React.Component<Props, State> {
+     };
+ 
+     getOrderedHierarchyFields(): Field[] {
+-        const fieldsDict = this.props.fields.reduce((acc: Record<string, Field>, field) => {
+-            acc[field.title] = field;
+-            return acc;
+-        }, {});
+-
+-        return this.state.value.map((fieldTitle) => fieldsDict[fieldTitle]).filter(Boolean);
++        return getOrderedHierarchyFields({
++            titles: this.state.value,
++            fields: this.props.fields,
++            previousFields: this.props.hierarchy?.fields,
++        });
+     }
+ 
+     updateHierarchy() {
+diff --git a/src/ui/units/wizard/utils/__tests__/hierarchy-version.test.ts b/src/ui/units/wizard/utils/__tests__/hierarchy-version.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..240a3cf47bd5f7f62f6301e7d01ecc2d38ef6fc6
+--- /dev/null
++++ b/src/ui/units/wizard/utils/__tests__/hierarchy-version.test.ts
+@@ -0,0 +1,31 @@
++import type {Field, HierarchyField} from 'shared';
++
++import {versionExtractor} from '../helpers';
++
++const hierarchy = {
++    guid: 'hierarchy',
++    title: 'Products',
++    fields: [{guid: 'category'}, {guid: 'product'}] as Field[],
++} as HierarchyField;
++const version = (value: HierarchyField) => JSON.stringify({hierarchies: [value]}, versionExtractor);
++
++test('renaming a hierarchy marks chart configuration as changed', () => {
++    expect(version({...hierarchy, title: 'New name'})).not.toBe(version(hierarchy));
++});
++
++test('changing hierarchy subtotals marks chart configuration as changed', () => {
++    const changed = {
++        ...hierarchy,
++        fields: hierarchy.fields.map((field) => ({...field, subTotalsSettings: {enabled: true}})),
++    };
++    expect(version(changed)).not.toBe(version(hierarchy));
++});
++
++test('reordering fields is a change but reselecting the same fields is not', () => {
++    expect(version({...hierarchy, fields: [...hierarchy.fields].reverse()})).not.toBe(
++        version(hierarchy),
++    );
++    expect(version({...hierarchy, fields: hierarchy.fields.map((field) => ({...field}))})).toBe(
++        version(hierarchy),
++    );
++});
+diff --git a/src/ui/units/wizard/utils/__tests__/hierarchy.test.ts b/src/ui/units/wizard/utils/__tests__/hierarchy.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..1763f5d0feb318def3d7b6052b82235421ca3583
+--- /dev/null
++++ b/src/ui/units/wizard/utils/__tests__/hierarchy.test.ts
+@@ -0,0 +1,41 @@
++import type {Field} from 'shared';
++
++import {getOrderedHierarchyFields} from '../hierarchy';
++
++const field = (guid: string, datasetId = 'dataset') =>
++    ({guid, title: guid, datasetId, valid: true}) as Field;
++
++test('retains chart subtotals and column settings while reordering with fresh dataset fields', () => {
++    const previous = {
++        ...field('A'),
++        subTotalsSettings: {enabled: true},
++        columnSettings: {width: {mode: 'pixel', value: '100'}},
++    } as Field;
++    const fields = [field('A'), field('B'), field('C')];
++    const result = getOrderedHierarchyFields({
++        titles: ['C', 'A', 'B'],
++        fields,
++        previousFields: [previous],
++    });
++    expect(result.map((item) => item.guid)).toEqual(['C', 'A', 'B']);
++    expect(result[1].subTotalsSettings).toEqual({enabled: true});
++    expect(result[1].columnSettings).toEqual(previous.columnSettings);
++    expect(result[0].subTotalsSettings).toBeUndefined();
++    expect(fields[0].subTotalsSettings).toBeUndefined();
++});
++
++test('uses current validity and does not copy settings from another dataset', () => {
++    const previous = {...field('A'), subTotalsSettings: {enabled: true}} as Field;
++    const invalid = {...field('A'), valid: false};
++    expect(
++        getOrderedHierarchyFields({titles: ['A'], fields: [invalid], previousFields: [previous]})[0]
++            .valid,
++    ).toBe(false);
++    expect(
++        getOrderedHierarchyFields({
++            titles: ['A'],
++            fields: [field('A', 'other')],
++            previousFields: [previous],
++        })[0].subTotalsSettings,
++    ).toBeUndefined();
++});
+diff --git a/src/ui/units/wizard/utils/helpers.ts b/src/ui/units/wizard/utils/helpers.ts
+index b1f9a18a927d70399201e288c72437cc961cff3a..4621eb48613190cd2f484614a573619c1abee754 100644
+--- a/src/ui/units/wizard/utils/helpers.ts
++++ b/src/ui/units/wizard/utils/helpers.ts
+@@ -258,14 +258,15 @@ export function versionExtractor(this: any, key: string, value: any) {
+ 
+     if (key === 'hierarchies') {
+         return JSON.stringify(
+-            target.map(
+-                (item: HierarchyField) =>
+-                    `${item.guid},${item.fields
+-                        .map((item) =>
+-                            JSON.stringify({guid: item.guid, columnSettings: item.columnSettings}),
+-                        )
+-                        .join()}`,
+-            ),
++            target.map((item: HierarchyField) => ({
++                guid: item.guid,
++                title: item.title,
++                fields: item.fields.map((field) => ({
++                    guid: field.guid,
++                    columnSettings: field.columnSettings,
++                    subTotalsSettings: field.subTotalsSettings,
++                })),
++            })),
+         );
+     }
+ 
+diff --git a/src/ui/units/wizard/utils/hierarchy.ts b/src/ui/units/wizard/utils/hierarchy.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..bea15a018784ec09960c406c51a7fa3116317e49
+--- /dev/null
++++ b/src/ui/units/wizard/utils/hierarchy.ts
+@@ -0,0 +1,33 @@
++import type {Field} from 'shared';
++
++// Dataset fields provide current validity/schema, while table settings belong to
++// the chart and must survive editing/reordering the hierarchy.
++export function getOrderedHierarchyFields({
++    titles,
++    fields,
++    previousFields = [],
++}: {
++    titles: string[];
++    fields: Field[];
++    previousFields?: Field[];
++}): Field[] {
++    const byTitle = new Map(fields.map((field) => [field.title, field]));
++    return titles.flatMap((title) => {
++        const field = byTitle.get(title);
++        if (!field) {
++            return [];
++        }
++        const previous = previousFields.find(
++            (item) => item.guid === field.guid && item.datasetId === field.datasetId,
++        );
++        return [
++            {
++                ...field,
++                ...(previous && {
++                    columnSettings: previous.columnSettings,
++                    subTotalsSettings: previous.subTotalsSettings,
++                }),
++            },
++        ];
++    });
++}

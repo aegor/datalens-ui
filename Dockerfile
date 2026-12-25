@@ -29,7 +29,7 @@ RUN --mount=type=cache,id=pnpm-store-${BUILDARCH},target=/pnpm_store \
     pnpm config set store-dir=/pnpm_store --location=project && \
     pnpm config set cache-dir=/pnpm_cache --location=project && \
     pnpm config delete virtual-store-dir --location=project && \
-    pnpm install --frozen-lockfile --prefer-offline
+    PUPPETEER_SKIP_DOWNLOAD=true pnpm install --frozen-lockfile --prefer-offline
 
 COPY patches/ /opt/app/patches/
 # нужен для выполнения postinstall (express-openid-connect)
@@ -99,7 +99,7 @@ RUN --mount=type=cache,id=pnpm-store-${TARGETARCH},target=/pnpm_store \
     pnpm config set store-dir=/pnpm_store --location=project && \
     pnpm config set cache-dir=/pnpm_cache --location=project && \
     pnpm config delete virtual-store-dir --location=project && \
-    pnpm install --frozen-lockfile --prefer-offline --prod
+    PUPPETEER_SKIP_DOWNLOAD=true pnpm install --frozen-lockfile --prefer-offline --prod
 
 # production running stage
 FROM base-stage AS runtime-stage

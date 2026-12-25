@@ -6,5 +6,6 @@
   "help_tooltip": "Editing the hierarchy. The order of the fields determines fields drill down.",
   "name-placeholder": "Name",
   "new_hierarchy": "New hierarchy",
-  "selector_title": "Available"
+  "selector_title": "Available",
+  "hint_min-fields": "Add at least two fields to drill down between levels."
 }

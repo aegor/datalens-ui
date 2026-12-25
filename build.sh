@@ -5,4 +5,4 @@ version=$(cat package.json \
   | sed 's/[",]//g')
 echo $version
 
-docker build -t akrasnov87/datalens-ui:$version .
+docker build --build-arg app_version="$version" -t "aegor/datalens-ui:$version" --progress=plain .

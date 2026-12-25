@@ -39,6 +39,10 @@
     "selector_title": {
       "en": "APPROVED",
       "ru": "APPROVED"
+    },
+    "hint_min-fields": {
+      "en": "APPROVED",
+      "ru": "APPROVED"
     }
   }
 }

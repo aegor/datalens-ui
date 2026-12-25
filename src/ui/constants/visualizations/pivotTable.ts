@@ -9,7 +9,7 @@ import {
 } from 'shared';
 import {prepareFieldToMeasureTransformation} from 'units/wizard/utils/visualization';
 
-import {ITEM_TYPES, PRIMITIVE_DATA_TYPES} from '../misc';
+import {ITEM_TYPES, PRIMITIVE_DATA_TYPES_AND_HIERARCHY} from '../misc';
 
 import {onTableDimensionsChange} from './flatTable';
 
@@ -84,7 +84,7 @@ export const PIVOT_TABLE_VISUALIZATION: TableShared['visualization'] = {
             checkAllowed: (field) => {
                 return ITEM_TYPES.DIMENSIONS_AND_PSEUDO.has(field.type) && !isMeasureValue(field);
             },
-            allowedDataTypes: new Set([...PRIMITIVE_DATA_TYPES, 'markup']),
+            allowedDataTypes: new Set([...PRIMITIVE_DATA_TYPES_AND_HIERARCHY, 'markup']),
             id: PlaceholderId.PivotTableColumns,
             type: 'pivot-table-columns',
             title: 'section_columns',
@@ -94,7 +94,7 @@ export const PIVOT_TABLE_VISUALIZATION: TableShared['visualization'] = {
         },
         {
             allowedTypes: undefined,
-            allowedDataTypes: new Set([...PRIMITIVE_DATA_TYPES, 'markup']),
+            allowedDataTypes: new Set([...PRIMITIVE_DATA_TYPES_AND_HIERARCHY, 'markup']),
             id: PlaceholderId.PivotTableRows,
             type: 'rows',
             title: 'section_rows',

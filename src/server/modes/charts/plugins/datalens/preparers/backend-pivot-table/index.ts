@@ -4,11 +4,13 @@ import {getPivotTableSubTotals} from '../../utils/pivot-table/totals';
 import {addActionParamValue} from '../helpers/action-params';
 import type {PrepareFunctionArgs} from '../types';
 
+import {attachPivotDrillDown} from './helpers/drill-down';
 import {
     getActualizedPlaceholderItem,
     getPivotTableSettingsFromField,
     getValuesByField,
 } from './helpers/misc';
+import {attachPivotRowGroups} from './helpers/row-groups';
 import {isSortByRoleAllowed} from './helpers/sort';
 import {getGrandTotalsRowIndex, setTotalsHeaders} from './helpers/totals';
 import {generateTableHead} from './table-head-generator';
@@ -172,6 +174,15 @@ const backendPivotTablePreparer = (args: PrepareFunctionArgs): BackendPivotTable
         headerTotalsIndexMap,
         ChartEditor: args.ChartEditor,
         defaultColorPaletteId,
+    });
+
+    attachPivotRowGroups({rows, pivotData, fieldsItemIdMap});
+
+    attachPivotDrillDown({
+        rows,
+        pivotData,
+        fieldsItemIdMap,
+        drillDownData: shared.sharedData.drillDownData,
     });
 
     const columns = pivotData.columns;

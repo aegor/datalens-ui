@@ -1,5 +1,7 @@
 import React from 'react';
 
+import {ChevronDown, ChevronRight} from '@gravity-ui/icons';
+import {Button, Icon} from '@gravity-ui/uikit';
 import type {ColumnDef, Row, SortingState, TableOptions} from '@tanstack/react-table';
 import {
     flexRender,
@@ -169,6 +171,8 @@ export const usePreparedTableData = (props: {
     backgroundColor?: string;
     preserveWhiteSpace?: boolean;
     disableCellFormatting?: boolean;
+    collapsedGroups?: ReadonlySet<string>;
+    onTogglePivotGroup?: (id: string) => void;
 }): TableViewData => {
     const {
         dimensions,
@@ -182,6 +186,8 @@ export const usePreparedTableData = (props: {
         backgroundColor,
         preserveWhiteSpace,
         disableCellFormatting,
+        collapsedGroups,
+        onTogglePivotGroup,
     } = props;
     const [shouldResize, resize] = React.useState<string | null>(null);
 
@@ -493,7 +499,39 @@ export const usePreparedTableData = (props: {
                     typeof cell.column.columnDef.cell === 'function'
                         ? cell.column.columnDef.cell
                         : () => cell.column.columnDef.cell;
-                const {verticalAlignment} = originalCellData;
+                const {verticalAlignment, pivotGroup} = originalCellData;
+                const expanded = pivotGroup ? !collapsedGroups?.has(pivotGroup.id) : false;
+                const renderedContent = renderCell(cell.getContext());
+                const content =
+                    pivotGroup && onTogglePivotGroup
+                        ? React.createElement(
+                              React.Fragment,
+                              null,
+                              React.createElement(
+                                  Button,
+                                  {
+                                      view: 'flat',
+                                      size: 'xs',
+                                      qa: 'pivot-group-toggle',
+                                      'aria-label': String(
+                                          originalCellData.formattedValue ??
+                                              originalCellData.value ??
+                                              '',
+                                      ),
+                                      'aria-expanded': expanded,
+                                      onClick: (event: React.MouseEvent) => {
+                                          event.stopPropagation();
+                                          onTogglePivotGroup(pivotGroup.id);
+                                      },
+                                  },
+                                  React.createElement(Icon, {
+                                      data: expanded ? ChevronDown : ChevronRight,
+                                      size: 12,
+                                  }),
+                              ),
+                              renderedContent,
+                          )
+                        : renderedContent;
 
                 const cellData: BodyCellViewData = {
                     id: cell.id,
@@ -501,7 +539,7 @@ export const usePreparedTableData = (props: {
                     style: cellStyle,
                     contentStyle,
                     verticalAlignment,
-                    content: renderCell(cell.getContext()),
+                    content,
                     type: get(originalCellData, 'type', get(originalHeadData, 'type')),
                     contentType: originalCellData?.value === null ? 'null' : undefined,
                     pinned,
@@ -529,7 +567,15 @@ export const usePreparedTableData = (props: {
 
             return rowsAcc;
         }, []);
-    }, [tableRows, virtualItems, getCellAdditionStyles, tableRowsData, rowVirtualizer]);
+    }, [
+        tableRows,
+        virtualItems,
+        getCellAdditionStyles,
+        tableRowsData,
+        rowVirtualizer,
+        collapsedGroups,
+        onTogglePivotGroup,
+    ]);
 
     const transform = typeof rows[0]?.y !== 'undefined' ? `translateY(${rows[0]?.y}px)` : undefined;
     const isEndOfPage = rows[rows.length - 1]?.index === tableRows.length - 1;

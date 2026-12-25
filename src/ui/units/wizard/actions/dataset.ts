@@ -161,6 +161,7 @@ export function setHierarchies({hierarchies = []}: {hierarchies: HierarchyField[
                     acc.push({
                         ...fieldFromDataset,
                         columnSettings,
+                        subTotalsSettings: hierarchyField.subTotalsSettings,
                     });
                 }
 

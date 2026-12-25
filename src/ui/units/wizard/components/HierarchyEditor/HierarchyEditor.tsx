@@ -4,7 +4,6 @@ import {ItemSelector} from '@gravity-ui/components';
 import {Dialog as CommonDialog, HelpMark, Icon, TextInput} from '@gravity-ui/uikit';
 import block from 'bem-cn-lite';
 import {i18n} from 'i18n';
-import omit from 'lodash/omit';
 import type {Field} from 'shared';
 import {HierarchyEditorQa} from 'shared';
 import {getIconForDataType} from 'units/wizard/utils/helpers';
@@ -26,18 +25,7 @@ interface Props {
     onChange: (value: string[]) => void;
 }
 
-interface State {
-    selectedFields: Record<string, boolean>;
-}
-
-class HierarchyEditor extends React.Component<Props, State> {
-    constructor(props: Props) {
-        super(props);
-
-        this.state = {
-            selectedFields: this.getSelectedFields(this.props.value),
-        };
-    }
+class HierarchyEditor extends React.Component<Props> {
     render() {
         const {
             value,
@@ -85,17 +73,17 @@ class HierarchyEditor extends React.Component<Props, State> {
                             selectorTitle={i18n('wizard.hierarchy-editor', 'selector_title')}
                             items={fields}
                             value={value}
-                            onUpdate={(values) => {
-                                this.setState({
-                                    selectedFields: this.getSelectedFields(values),
-                                });
-                                onChange(values);
-                            }}
+                            onUpdate={onChange}
                             filterItem={this.filterItem}
                             getItemId={(item: Field) => item.title}
                             renderItemValue={this.renderItemValue}
                             hideSelectAllButton={true}
                         />
+                        {value.length < 2 && (
+                            <div role="status">
+                                {i18n('wizard.hierarchy-editor', 'hint_min-fields')}
+                            </div>
+                        )}
                         <CommonDialog.Divider className={b('dialog-divider')} />
                     </CommonDialog.Body>
                     <CommonDialog.Footer
@@ -124,18 +112,12 @@ class HierarchyEditor extends React.Component<Props, State> {
                     error: !item.valid,
                 })}
                 onClick={() => {
-                    let resultValue: string[] = [];
-                    if (this.state.selectedFields[item.title]) {
-                        const updatedSelectedFields = omit(this.state.selectedFields, item.title);
-                        this.setState({selectedFields: updatedSelectedFields});
-                        resultValue = this.props.value.filter((title) => title !== item.title);
-                    } else {
-                        resultValue = [...this.props.value, item.title];
-                        this.setState({
-                            selectedFields: {...this.state.selectedFields, [item.title]: true},
-                        });
-                    }
-                    this.props.onChange(resultValue);
+                    const {value, onChange} = this.props;
+                    onChange(
+                        value.includes(item.title)
+                            ? value.filter((title) => title !== item.title)
+                            : [...value, item.title],
+                    );
                 }}
             >
                 <Icon
@@ -148,16 +130,6 @@ class HierarchyEditor extends React.Component<Props, State> {
                 />
                 {item.title}
             </div>
-        );
-    };
-
-    getSelectedFields = (values: string[]) => {
-        return values.reduce(
-            (acc, value) => {
-                acc[value] = true;
-                return acc;
-            },
-            {} as Record<string, boolean>,
         );
     };
 }

@@ -24,6 +24,7 @@ import {
     selectSubVisualization,
 } from 'units/wizard/selectors/visualization';
 import {generateNextTitle} from 'units/wizard/utils/helpers';
+import {getOrderedHierarchyFields} from 'units/wizard/utils/hierarchy';
 import {v1 as uuidv1} from 'uuid';
 
 import {setHierarchies} from '../../../../actions/dataset';
@@ -111,12 +112,11 @@ class HierarchyEditorContainer extends React.Component<Props, State> {
     };
 
     getOrderedHierarchyFields(): Field[] {
-        const fieldsDict = this.props.fields.reduce((acc: Record<string, Field>, field) => {
-            acc[field.title] = field;
-            return acc;
-        }, {});
-
-        return this.state.value.map((fieldTitle) => fieldsDict[fieldTitle]).filter(Boolean);
+        return getOrderedHierarchyFields({
+            titles: this.state.value,
+            fields: this.props.fields,
+            previousFields: this.props.hierarchy?.fields,
+        });
     }
 
     updateHierarchy() {

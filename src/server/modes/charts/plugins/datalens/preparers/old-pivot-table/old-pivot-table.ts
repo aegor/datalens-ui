@@ -18,6 +18,7 @@ import {
     log,
     logTiming,
 } from '../../utils/misc-helpers';
+import {getTableDrillDownFilterValue} from '../helpers/drill-down';
 import type {PrepareFunctionArgs} from '../types';
 
 // A secure delimiter that connects keys
@@ -45,8 +46,15 @@ function preparePivotTable({
     idToTitle,
     idToDataType,
     ChartEditor,
+    shared,
 }: PrepareFunctionArgs) {
     const {data, order} = resultData;
+    const drillDownData = shared?.sharedData?.drillDownData;
+    const drillDownField = drillDownData?.fields[drillDownData.level];
+    const drillDownFieldIndex = drillDownField
+        ? findIndexInOrder(order, drillDownField, idToTitle[drillDownField.guid])
+        : -1;
+    const drillDownValues: Record<string, string | undefined> = {};
 
     // Fields dragged into "columns"
     const c: any[] = placeholders[0].items;
@@ -554,6 +562,11 @@ function preparePivotTable({
                 const specialKey = `${cPathSpecial};${rPathSpecial}`;
 
                 hashTable[specialKey] = [value];
+                if (drillDownFieldIndex >= 0) {
+                    drillDownValues[specialKey] = getTableDrillDownFilterValue(
+                        values[drillDownFieldIndex],
+                    );
+                }
                 hashTableFormatted[specialKey] = [formattedValue];
                 typeTable[specialKey] = dataType;
 
@@ -575,6 +588,11 @@ function preparePivotTable({
                 }
             } else {
                 hashTable[key] = [value];
+                if (drillDownFieldIndex >= 0) {
+                    drillDownValues[key] = getTableDrillDownFilterValue(
+                        values[drillDownFieldIndex],
+                    );
+                }
                 hashTableFormatted[key] = [formattedValue];
                 typeTable[key] = dataType;
 
@@ -793,6 +811,11 @@ function preparePivotTable({
                     }
 
                     const cell = {
+                        ...(drillDownField &&
+                        r[level]?.guid === drillDownField.guid &&
+                        rTypes[level] !== 'markup'
+                            ? {drillDownFilterValue: getTableDrillDownFilterValue(headRowLevel)}
+                            : {}),
                         value,
                         originalValue,
                         formattedValue,
@@ -1138,6 +1161,9 @@ function preparePivotTable({
                 lineHeight: '15px',
             });
 
+            if (type !== 'markup' && drillDownValues[key] !== undefined) {
+                cell.drillDownFilterValue = drillDownValues[key];
+            }
             dataCells.push(cell);
         });
 

@@ -32,6 +32,8 @@ export interface TableCommonCell {
     treeOffset?: number;
     treeNodeState?: 'open' | 'closed';
     drillDownFilterValue?: string;
+    /** Pivot group identity and whether this row contains its server subtotal. */
+    pivotGroup?: {id: string; subtotal: boolean};
     // formatted number from Wizard
     formattedValue?: string;
     css?: ChartKitCss;

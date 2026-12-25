@@ -258,14 +258,15 @@ export function versionExtractor(this: any, key: string, value: any) {
 
     if (key === 'hierarchies') {
         return JSON.stringify(
-            target.map(
-                (item: HierarchyField) =>
-                    `${item.guid},${item.fields
-                        .map((item) =>
-                            JSON.stringify({guid: item.guid, columnSettings: item.columnSettings}),
-                        )
-                        .join()}`,
-            ),
+            target.map((item: HierarchyField) => ({
+                guid: item.guid,
+                title: item.title,
+                fields: item.fields.map((field) => ({
+                    guid: field.guid,
+                    columnSettings: field.columnSettings,
+                    subTotalsSettings: field.subTotalsSettings,
+                })),
+            })),
         );
     }
 
@@ -280,7 +281,7 @@ export function versionExtractor(this: any, key: string, value: any) {
                 const hintSettings = item.hintSettings || {};
                 const overrideTitleSettings = item.overrideTitleSettings || {};
                 const bandTitleSettings = item.bandTitleSettings || {};
-                
+
                 const {fakeTitle, format, hideLabelMode} = item;
                 return {
                     guid: item.guid,

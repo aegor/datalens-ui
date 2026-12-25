@@ -1,3 +1,6 @@
+import cloneDeep from 'lodash/cloneDeep';
+
+import type {TableCommonCell} from '../../../../../../../../shared';
 import preparePivotTable from '../old-pivot-table';
 const {
     baseCase1,
@@ -258,5 +261,41 @@ describe('pivot-table', () => {
         expect(result.rows[12].cells[0].value).toEqual(null);
         expect(result.rows[12].cells[1].value).toEqual(177689);
         expect(result.rows[12].cells[2].value).toEqual(2433471983.5393696);
+    });
+});
+
+describe('legacy pivot drilldown', () => {
+    test('does not add drilldown to pseudo fields without a hierarchy', () => {
+        const result = preparePivotTable(cloneDeep(baseCase5));
+        expect(
+            result.rows?.every((row) =>
+                row.cells.every((cell: TableCommonCell) => !('drillDownFilterValue' in cell)),
+            ),
+        ).toBe(true);
+    });
+
+    test.each([
+        ['columns', baseCase1, 0],
+        ['rows', baseCase6, 1],
+    ])('passes raw hierarchy values from %s to data cells', (_axis, fixture, placeholderIndex) => {
+        const args = cloneDeep(fixture);
+        const field = args.placeholders[placeholderIndex].items[0];
+        args.shared = {
+            sharedData: {
+                drillDownData: {
+                    level: 0,
+                    fields: [field, {...field, guid: 'next-level'}],
+                    breadcrumbs: ['Ship Mode', 'Next'],
+                    filters: ['', ''],
+                },
+            },
+        };
+        const result = preparePivotTable(args);
+        expect(result.rows?.[0].cells.at(-1).drillDownFilterValue).toBe(
+            placeholderIndex === 0 ? 'Standard Class' : 'First Class',
+        );
+        if (placeholderIndex === 1) {
+            expect(result.rows?.[0].cells[0].drillDownFilterValue).toBe('First Class');
+        }
     });
 });
